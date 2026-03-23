@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UD 自動化系統 | Tai-Ju Liu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --card:#1c2128;
+  --border:#30363d; --accent:#58a6ff; --green:#3fb950;
+  --orange:#f0883e; --red:#f85149; --yellow:#d29922;
+  --text:#e6edf3; --muted:#8b949e; --dim:#21262d;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-weight:300;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 40px;display:flex;align-items:center;justify-content:space-between;}
+.nav-logo{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--accent);}
+.nav-links{display:flex;gap:24px;list-style:none;}
+.nav-links a{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);text-decoration:none;transition:color .2s;}
+.nav-links a:hover{color:var(--accent);}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:100px 40px 60px;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(88,166,255,.06) 0%,transparent 60%);pointer-events:none;}
+.hero-eye{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.hero-eye::before{content:'';width:28px;height:1px;background:var(--accent);}
+.hero h1{font-size:clamp(36px,6vw,72px);font-weight:500;line-height:1.1;letter-spacing:-1px;margin-bottom:16px;}
+.hero h1 em{color:var(--accent);font-style:normal;font-family:'JetBrains Mono',monospace;}
+.hero-sub{font-size:15px;color:var(--muted);line-height:1.8;max-width:560px;margin-bottom:40px;}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;}
+.btn-p{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--accent);color:#000;padding:11px 24px;border-radius:4px;text-decoration:none;font-weight:700;transition:all .2s;}
+.btn-p:hover{background:#7dd3fc;transform:translateY(-2px);}
+.btn-g{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--border);color:var(--muted);padding:11px 24px;border-radius:4px;text-decoration:none;transition:all .2s;}
+.btn-g:hover{border-color:var(--accent);color:var(--accent);}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.stat{padding:24px 32px;border-right:1px solid var(--border);transition:background .2s;}
+.stat:last-child{border-right:none;}
+.stat:hover{background:var(--surface);}
+.stat-num{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.stat-label{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;}
+
+/* SECTION */
+section{padding:80px 40px;position:relative;}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;}
+.sec-title{font-size:clamp(22px,3vw,36px);font-weight:500;letter-spacing:-.5px;margin-bottom:48px;}
+
+/* FLOW DEMO */
+.flow-wrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+.flow-steps{display:flex;flex-direction:column;gap:0;}
+.flow-step{display:flex;gap:0;cursor:pointer;}
+.step-line{display:flex;flex-direction:column;align-items:center;width:40px;flex-shrink:0;}
+.step-dot{width:12px;height:12px;border-radius:50%;background:var(--dim);border:2px solid var(--border);transition:all .3s;flex-shrink:0;margin-top:4px;}
+.step-connector{width:2px;flex:1;background:var(--border);min-height:40px;}
+.flow-step:last-child .step-connector{display:none;}
+.flow-step.active .step-dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(88,166,255,.5);}
+.step-content{padding:0 0 32px 16px;flex:1;}
+.step-title{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;transition:color .3s;}
+.flow-step.active .step-title{color:var(--accent);}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.7;transition:color .3s;}
+.flow-step.active .step-desc{color:var(--text);}
+
+/* SCREEN MOCK */
+.screen-mock{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.screen-bar{background:var(--card);padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);}
+.s-dot{width:10px;height:10px;border-radius:50%;}
+.s-dot.r{background:#ff5f57;}.s-dot.y{background:#febc2e;}.s-dot.g{background:#28c840;}
+.screen-title{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-left:8px;}
+.screen-body{padding:20px;min-height:240px;position:relative;overflow:hidden;}
+
+/* Dialog mock */
+.dialog{background:#f0f0f0;border:2px solid #999;border-radius:4px;padding:0;font-family:'Segoe UI',sans-serif;font-size:12px;color:#000;width:100%;box-shadow:4px 4px 12px rgba(0,0,0,.4);}
+.dialog-title{background:linear-gradient(to bottom,#4472C4,#2E5093);color:white;padding:6px 10px;font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;}
+.dialog-body{padding:12px 16px;}
+.dialog-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.dialog-label{font-size:11px;color:#333;min-width:60px;}
+.dialog-input{border:1px solid #999;padding:3px 6px;font-size:11px;flex:1;background:white;}
+.dialog-input.highlight{border-color:#4472C4;background:#e8f0fe;}
+.dialog-btns{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;background:#e8e8e8;border-top:1px solid #ccc;}
+.dialog-btn{padding:3px 14px;font-size:11px;border:1px solid #999;background:white;cursor:pointer;border-radius:2px;}
+.dialog-btn.primary{background:#4472C4;color:white;border-color:#2E5093;}
+
+/* Tooltip mock */
+.tooltip-mock{background:rgba(0,0,0,.85);color:#fff;padding:10px 14px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;position:absolute;bottom:16px;right:16px;border:1px solid var(--border);}
+.tooltip-mock .t-green{color:var(--green);}
+.tooltip-mock .t-yellow{color:var(--yellow);}
+
+/* Terminal */
+.terminal{background:#0d1117;border-radius:6px;overflow:hidden;}
+.terminal-bar{background:#1c2128;padding:8px 14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border);}
+.terminal-body{padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:2;}
+.t-prompt{color:var(--green);}
+.t-cmd{color:var(--text);}
+.t-out{color:var(--muted);}
+.t-ok{color:var(--green);}
+.t-warn{color:var(--yellow);}
+.t-err{color:var(--red);}
+.t-cursor{display:inline-block;width:7px;height:13px;background:var(--accent);animation:blink .8s step-end infinite;vertical-align:text-bottom;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* HOTKEYS */
+.hotkey-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.hotkey-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:18px 20px;display:flex;align-items:flex-start;gap:16px;transition:all .25s;}
+.hotkey-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.hotkey-keys{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;}
+.key{background:var(--card);border:1px solid var(--border);border-bottom:3px solid var(--dim);border-radius:4px;padding:3px 8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);font-weight:700;white-space:nowrap;}
+.hotkey-info{}
+.hotkey-name{font-size:13px;font-weight:500;margin-bottom:4px;}
+.hotkey-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+.hotkey-badge{display:inline-block;font-size:10px;padding:1px 8px;border-radius:12px;font-family:'JetBrains Mono',monospace;margin-bottom:6px;}
+.hb-ahk{background:rgba(88,166,255,.1);color:var(--accent);}
+.hb-py{background:rgba(63,185,80,.1);color:var(--green);}
+
+/* ARCH */
+.arch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.arch-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px;}
+.arch-icon{font-size:28px;margin-bottom:12px;}
+.arch-name{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;}
+.arch-file{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:10px;}
+.arch-desc{font-size:13px;color:var(--muted);line-height:1.7;}
+.arch-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.arch-tag{font-size:10px;padding:2px 8px;border-radius:12px;font-family:'JetBrains Mono',monospace;background:var(--dim);color:var(--muted);}
+
+/* LOGIC FLOW */
+.logic-steps{display:flex;flex-direction:column;gap:0;max-width:680px;margin:0 auto;}
+.logic-item{display:flex;gap:16px;align-items:flex-start;}
+.logic-left{display:flex;flex-direction:column;align-items:center;width:32px;flex-shrink:0;}
+.logic-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#000;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logic-num.green{background:var(--green);}
+.logic-num.red{background:var(--red);}
+.logic-num.orange{background:var(--orange);}
+.logic-vline{width:2px;flex:1;background:var(--border);min-height:32px;}
+.logic-item:last-child .logic-vline{display:none;}
+.logic-content{padding:4px 0 32px 0;flex:1;}
+.logic-title{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin-bottom:6px;}
+.logic-desc{font-size:13px;color:var(--muted);line-height:1.7;}
+.logic-code{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px 12px;margin-top:8px;color:#94a3b8;line-height:1.8;}
+.lc-key{color:var(--accent);}.lc-str{color:var(--orange);}.lc-cmt{color:var(--dim);}
+
+footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.ft-name{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--accent);}
+.ft-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.ft-links{display:flex;gap:16px;}
+.ft-link{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);text-decoration:none;transition:color .2s;}
+.ft-link:hover{color:var(--accent);}
+
+@media(max-width:860px){
+  nav{padding:12px 20px;}.nav-links{display:none;}
+  .hero{padding:90px 20px 40px;}section{padding:60px 20px;}
+  .flow-wrap,.hotkey-grid,.arch-grid{grid-template-columns:1fr;}
+  .stats{grid-template-columns:1fr 1fr;}
+  .stat{border-right:none;border-bottom:1px solid var(--border);}
+  footer{padding:24px 20px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">UD 自動化系統</div>
+  <ul class="nav-links">
+    <li><a href="#flow">運作流程</a></li>
+    <li><a href="#hotkeys">快捷鍵</a></li>
+    <li><a href="#arch">架構</a></li>
+    <li><a href="#logic">智能邏輯</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-eye">馬偕紀念醫院 · 藥劑部 UD 組</div>
+  <h1>PDF 自動化<br><em>一鍵搞定</em></h1>
+  <p class="hero-sub">整合 AutoHotkey + Python 的全自動 PDF 管理系統。自動偵測列印對話框、智能合併調閱單、自動清理過期檔案，讓藥師專注在臨床工作。</p>
+  <div class="hero-cta">
+    <a href="https://github.com/Tai-Ju/autohotkey-scripts" class="btn-p" target="_blank">↗ GitHub Repo</a>
+    <a href="#flow" class="btn-g">查看運作流程 →</a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-num">6</div><div class="stat-label">快捷鍵</div></div>
+  <div class="stat"><div class="stat-num">Auto</div><div class="stat-label">PDF 偵測</div></div>
+  <div class="stat"><div class="stat-num">500ms</div><div class="stat-label">輪詢間隔</div></div>
+  <div class="stat"><div class="stat-num">0</div><div class="stat-label">手動點擊</div></div>
+</div>
+
+<!-- FLOW DEMO -->
+<section id="flow" style="background:var(--surface)">
+  <div class="sec-label">How it works</div>
+  <div class="sec-title">運作流程</div>
+  <div class="flow-wrap">
+    <!-- Steps -->
+    <div class="flow-steps" id="flowSteps">
+      <div class="flow-step active" data-screen="s0">
+        <div class="step-line"><div class="step-dot"></div><div class="step-connector"></div></div>
+        <div class="step-content">
+          <div class="step-title">01 · 啟動系統</div>
+          <div class="step-desc">執行 <code style="color:var(--accent);font-family:monospace">PDF系統完整啟動.bat</code>，自動載入 AutoHotkey 腳本與 Python 背景程式，系統開始監控。</div>
+        </div>
+      </div>
+      <div class="flow-step" data-screen="s1">
+        <div class="step-line"><div class="step-dot"></div><div class="step-connector"></div></div>
+        <div class="step-content">
+          <div class="step-title">02 · 列印 PDF</div>
+          <div class="step-desc">在任何系統（HIS、調閱系統）按下列印，選擇「Microsoft Print to PDF」。</div>
+        </div>
+      </div>
+      <div class="flow-step" data-screen="s2">
+        <div class="step-line"><div class="step-dot"></div><div class="step-connector"></div></div>
+        <div class="step-content">
+          <div class="step-title">03 · 自動偵測對話框</div>
+          <div class="step-desc">AHK 每 500ms 偵測「另存列印輸出」或「另存新檔」對話框，自動填入儲存路徑與檔名（日期時間格式），按下儲存。</div>
+        </div>
+      </div>
+      <div class="flow-step" data-screen="s3">
+        <div class="step-line"><div class="step-dot"></div><div class="step-connector"></div></div>
+        <div class="step-content">
+          <div class="step-title">04 · 智能合併</div>
+          <div class="step-desc">按 <code style="color:var(--orange);font-family:monospace">Ctrl+Alt+S</code> 觸發智能合併，Python 分析每個 PDF 內容，過濾出院記錄、非當日檔案，只合併符合條件的調閱單。</div>
+        </div>
+      </div>
+      <div class="flow-step" data-screen="s4">
+        <div class="step-line"><div class="step-dot"></div><div class="step-connector"></div></div>
+        <div class="step-content">
+          <div class="step-title">05 · 備份 & 清理</div>
+          <div class="step-desc">合併完成後自動備份至 O 槽（<code style="color:var(--muted);font-family:monospace">O:\1183臨床藥學科\...</code>），每 5 分鐘自動清理非當日 PDF。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen demos -->
+    <div>
+      <!-- Screen 0: Terminal startup -->
+      <div id="s0" class="screen-mock" style="display:block">
+        <div class="screen-bar"><div class="s-dot r"></div><div class="s-dot y"></div><div class="s-dot g"></div><div class="screen-title">PDF系統完整啟動.bat</div></div>
+        <div class="screen-body" style="padding:0">
+          <div class="terminal">
+            <div class="terminal-body">
+              <div style="color:var(--accent);font-size:12px;margin-bottom:8px;">==========================================</div>
+              <div style="color:var(--accent);font-size:12px;">   PDF自動合併系統 - 開機自動啟動</div>
+              <div style="color:var(--accent);font-size:12px;margin-bottom:12px;">==========================================</div>
+              <div><span class="t-out">[1/3]</span> <span class="t-cmd">正在啟動 AutoHotkey 腳本...</span></div>
+              <div><span class="t-ok">✓</span> <span class="t-cmd">AutoHotkey 腳本已啟動</span></div>
+              <div><span class="t-out">[2/3]</span> <span class="t-cmd">等待 AutoHotkey 載入...</span></div>
+              <div><span class="t-out">[3/3]</span> <span class="t-cmd">正在啟動 PDF 合併程式...</span></div>
+              <div><span class="t-ok">✓</span> <span class="t-cmd">PDF 合併程式已啟動</span></div>
+              <div style="margin-top:8px;color:var(--muted);">可用快捷鍵:</div>
+              <div style="color:var(--orange);">  Ctrl+Alt+P : 切換監控</div>
+              <div style="color:var(--orange);">  Ctrl+Alt+S : 智能合併</div>
+              <div style="color:var(--orange);">  Ctrl+Alt+M : 全部合併</div>
+              <div><span class="t-cursor"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 1: Print dialog -->
+      <div id="s1" class="screen-mock" style="display:none">
+        <div class="screen-bar"><div class="s-dot r"></div><div class="s-dot y"></div><div class="s-dot g"></div><div class="screen-title">列印 — 選擇印表機</div></div>
+        <div class="screen-body">
+          <div class="dialog">
+            <div class="dialog-title">列印
+              <span style="cursor:pointer">✕</span>
+            </div>
+            <div class="dialog-body">
+              <div class="dialog-row">
+                <div class="dialog-label">印表機:</div>
+                <select style="flex:1;font-size:11px;padding:3px;border:1px solid #4472C4;background:#e8f0fe;">
+                  <option>Microsoft Print to PDF ← 選這個</option>
+                </select>
+              </div>
+              <div style="font-size:11px;color:#666;margin-top:8px;">頁面範圍: ◉ 全部 ○ 目前頁面</div>
+            </div>
+            <div class="dialog-btns">
+              <div class="dialog-btn">取消</div>
+              <div class="dialog-btn primary">列印</div>
+            </div>
+          </div>
+          <div class="tooltip-mock">
+            <div class="t-green">✓ AHK 監控中...</div>
+            <div class="t-yellow">等待對話框出現</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 2: Auto-fill dialog -->
+      <div id="s2" class="screen-mock" style="display:none">
+        <div class="screen-bar"><div class="s-dot r"></div><div class="s-dot y"></div><div class="s-dot g"></div><div class="screen-title">另存列印輸出 — 自動填入中</div></div>
+        <div class="screen-body">
+          <div class="dialog">
+            <div class="dialog-title">另存列印輸出
+              <span style="cursor:pointer">✕</span>
+            </div>
+            <div class="dialog-body">
+              <div class="dialog-row">
+                <div class="dialog-label">儲存位置:</div>
+                <div class="dialog-input highlight">桌面\PDF自動儲存\ ← AHK 自動填入</div>
+              </div>
+              <div class="dialog-row">
+                <div class="dialog-label">檔案名稱:</div>
+                <div class="dialog-input highlight">PDF_2026-03-23_14-30-05.pdf ← 自動命名</div>
+              </div>
+              <div class="dialog-row">
+                <div class="dialog-label">存檔類型:</div>
+                <div class="dialog-input">PDF 文件 (*.pdf)</div>
+              </div>
+            </div>
+            <div class="dialog-btns">
+              <div class="dialog-btn">取消</div>
+              <div class="dialog-btn primary">儲存 ← AHK 自動按</div>
+            </div>
+          </div>
+          <div class="tooltip-mock">
+            <div class="t-green">✓ 偵測到對話框！</div>
+            <div>自動填入路徑 & 檔名</div>
+            <div class="t-green">✓ 自動按儲存</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 3: Smart merge -->
+      <div id="s3" class="screen-mock" style="display:none">
+        <div class="screen-bar"><div class="s-dot r"></div><div class="s-dot y"></div><div class="s-dot g"></div><div class="screen-title">Python — 智能合併分析</div></div>
+        <div class="screen-body" style="padding:0">
+          <div class="terminal">
+            <div class="terminal-body">
+              <div><span class="t-ok">▶</span> <span class="t-cmd">Ctrl+Alt+S 觸發智能合併</span></div>
+              <div style="color:var(--muted);margin:4px 0">分析 PDF_2026-03-23_14-28-01.pdf...</div>
+              <div><span class="t-ok">  ✓</span> <span style="color:var(--green)">包含病房轉換: 由B3→B2</span></div>
+              <div><span class="t-ok">  ✓</span> <span style="color:var(--green)">當日生成: 2026-03-23</span></div>
+              <div><span class="t-ok">  ✓</span> <span style="color:var(--green)">符合合併條件</span></div>
+              <div style="color:var(--muted);margin:4px 0">分析 PDF_2026-03-23_14-29-33.pdf...</div>
+              <div><span class="t-err">  ✗</span> <span style="color:var(--red)">包含出院記錄 → 跳過</span></div>
+              <div style="color:var(--muted);margin:4px 0">分析 PDF_2026-03-22_09-11-42.pdf...</div>
+              <div><span class="t-warn">  ✗</span> <span style="color:var(--yellow)">非當日生成 → 跳過</span></div>
+              <div style="margin-top:8px;"><span class="t-ok">✓</span> <span class="t-cmd">合併完成：1 個檔案 → 自動開啟</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 4: Backup -->
+      <div id="s4" class="screen-mock" style="display:none">
+        <div class="screen-bar"><div class="s-dot r"></div><div class="s-dot y"></div><div class="s-dot g"></div><div class="screen-title">自動備份 & 清理</div></div>
+        <div class="screen-body" style="padding:0">
+          <div class="terminal">
+            <div class="terminal-body">
+              <div style="color:var(--muted)">每 5 分鐘自動執行清理...</div>
+              <div><span class="t-ok">✓</span> <span class="t-cmd">備份至 O:\1183臨床藥學科\...</span></div>
+              <div style="color:var(--muted);margin:4px 0">檢查過期 PDF 檔案...</div>
+              <div><span class="t-warn">  ⚠</span> <span style="color:var(--yellow)">PDF_2026-03-22_*.pdf → 刪除（非當日）</span></div>
+              <div><span class="t-ok">  ✓</span> <span style="color:var(--green)">PDF_2026-03-23_*.pdf → 保留（當日）</span></div>
+              <div style="margin-top:8px;"><span class="t-ok">✓</span> <span class="t-cmd">清理完成，釋放空間</span></div>
+              <div style="color:var(--muted);margin-top:8px;">下次清理：5 分鐘後</div>
+              <div><span class="t-cursor"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOTKEYS -->
+<section id="hotkeys">
+  <div class="sec-label">Keyboard Shortcuts</div>
+  <div class="sec-title">快捷鍵對照表</div>
+  <div class="hotkey-grid">
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">P</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-ahk">AutoHotkey</div>
+        <div class="hotkey-name">切換 PDF 監控</div>
+        <div class="hotkey-desc">啟動 / 停止偵測列印對話框。啟動後系統每 500ms 自動掃描是否有另存新檔對話框。</div>
+      </div>
+    </div>
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">O</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-ahk">AutoHotkey</div>
+        <div class="hotkey-name">開啟儲存資料夾</div>
+        <div class="hotkey-desc">直接開啟「桌面\PDF自動儲存」資料夾，快速查看已儲存的 PDF 檔案。</div>
+      </div>
+    </div>
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">S</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-py">Python</div>
+        <div class="hotkey-name">智能合併 PDF</div>
+        <div class="hotkey-desc">分析每個 PDF 內容，篩除含出院記錄、非當日生成的檔案，只合併符合條件的調閱單。</div>
+      </div>
+    </div>
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">M</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-py">Python</div>
+        <div class="hotkey-name">全部合併 PDF</div>
+        <div class="hotkey-desc">不分條件，將資料夾中所有 PDF 合併成一個檔案並自動開啟。</div>
+      </div>
+    </div>
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">D</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-py">Python</div>
+        <div class="hotkey-name">手動清理</div>
+        <div class="hotkey-desc">立即清理桌面與 O 槽的 PDF 檔案，釋放儲存空間。</div>
+      </div>
+    </div>
+    <div class="hotkey-card">
+      <div class="hotkey-keys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">X</span></div>
+      <div class="hotkey-info">
+        <div class="hotkey-badge hb-ahk">AutoHotkey</div>
+        <div class="hotkey-name">退出 AHK 腳本</div>
+        <div class="hotkey-desc">安全退出 AutoHotkey 腳本，停止 PDF 自動偵測功能。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCH -->
+<section id="arch" style="background:var(--surface)">
+  <div class="sec-label">Architecture</div>
+  <div class="sec-title">系統架構</div>
+  <div class="arch-grid">
+    <div class="arch-card">
+      <div class="arch-icon">⌨️</div>
+      <div class="arch-name">UD.ahk</div>
+      <div class="arch-file">AutoHotkey v2 腳本</div>
+      <div class="arch-desc">監控 Windows 列印對話框，自動填入儲存路徑、以日期時間命名檔案，按下儲存鍵。每 500ms 輪詢一次。</div>
+      <div class="arch-tags"><span class="arch-tag">AutoHotkey v2</span><span class="arch-tag">WinExist()</span><span class="arch-tag">SetTimer()</span></div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-icon">🐍</div>
+      <div class="arch-name">code_hidden.py</div>
+      <div class="arch-file">Python 背景程式</div>
+      <div class="arch-desc">智能分析 PDF 內容，判斷是否包含出院記錄、病房轉換、生成日期，決定合併邏輯。背景執行，每 5 分鐘自動清理。</div>
+      <div class="arch-tags"><span class="arch-tag">PyPDF2</span><span class="arch-tag">keyboard</span><span class="arch-tag">threading</span></div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-icon">⚡</div>
+      <div class="arch-name">PDF系統完整啟動.bat</div>
+      <div class="arch-file">Windows 批次檔</div>
+      <div class="arch-desc">一鍵啟動整個系統：先啟動 AutoHotkey，等待載入後啟動 Python 程式，顯示所有可用快捷鍵。</div>
+      <div class="arch-tags"><span class="arch-tag">批次檔</span><span class="arch-tag">開機啟動</span><span class="arch-tag">pyw</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SMART LOGIC -->
+<section id="logic">
+  <div class="sec-label">Smart Logic</div>
+  <div class="sec-title">智能合併判斷邏輯</div>
+  <div class="logic-steps">
+    <div class="logic-item">
+      <div class="logic-left"><div class="logic-num">1</div><div class="logic-vline"></div></div>
+      <div class="logic-content">
+        <div class="logic-title">提取 PDF 文字內容</div>
+        <div class="logic-desc">使用 PyPDF2 讀取每頁文字，支援多頁 PDF。</div>
+        <div class="logic-code"><span class="lc-key">reader</span> = PdfReader(pdf_path)<br><span class="lc-key">for</span> page <span class="lc-key">in</span> reader.pages:<br>&nbsp;&nbsp;text += page.extract_text()</div>
+      </div>
+    </div>
+    <div class="logic-item">
+      <div class="logic-left"><div class="logic-num red">2</div><div class="logic-vline"></div></div>
+      <div class="logic-content">
+        <div class="logic-title" style="color:var(--red)">❌ 排除：含出院記錄</div>
+        <div class="logic-desc">偵測到「至出院」、「=>至出院」等字串 → 跳過不合併（出院病患不需要 UD 調閱）。</div>
+        <div class="logic-code"><span class="lc-cmt"># 出院模式</span><br>patterns = [<span class="lc-str">'至出院'</span>, <span class="lc-str">'=>至出院'</span>]<br><span class="lc-key">if</span> match → has_discharge = <span class="lc-str">True</span></div>
+      </div>
+    </div>
+    <div class="logic-item">
+      <div class="logic-left"><div class="logic-num red">3</div><div class="logic-vline"></div></div>
+      <div class="logic-content">
+        <div class="logic-title" style="color:var(--yellow)">⚠️ 排除：非當日生成</div>
+        <div class="logic-desc">解析 PDF 內的生成日期，若非今天 → 跳過（避免合併到昨天或更早的舊單）。</div>
+        <div class="logic-code"><span class="lc-key">if</span> generation_date != today:<br>&nbsp;&nbsp;block = <span class="lc-str">True</span> <span class="lc-cmt"># 非當日</span></div>
+      </div>
+    </div>
+    <div class="logic-item">
+      <div class="logic-left"><div class="logic-num green">4</div><div class="logic-vline"></div></div>
+      <div class="logic-content">
+        <div class="logic-title" style="color:var(--green)">✅ 合併：含病房轉換</div>
+        <div class="logic-desc">偵測「由A=>至B」、「轉入」、「轉出」等字串，確認是病房轉換（非出院） → 加入合併清單。</div>
+        <div class="logic-code"><span class="lc-cmt"># 病房轉換模式</span><br>r<span class="lc-str">'由(.+)=>至(.+)'</span><br><span class="lc-key">if</span> match <span class="lc-key">and</span> <span class="lc-str">'出院'</span> <span class="lc-key">not in</span> to:<br>&nbsp;&nbsp;should_merge = <span class="lc-str">True</span></div>
+      </div>
+    </div>
+    <div class="logic-item">
+      <div class="logic-left"><div class="logic-num orange">5</div><div class="logic-vline"></div></div>
+      <div class="logic-content">
+        <div class="logic-title" style="color:var(--orange)">📄 輸出合併 PDF</div>
+        <div class="logic-desc">將符合條件的 PDF 依序合併，自動命名為合併檔、備份至 O 槽，並自動開啟檔案。</div>
+        <div class="logic-code">merger = PdfMerger()<br><span class="lc-key">for</span> f <span class="lc-key">in</span> mergeable_files:<br>&nbsp;&nbsp;merger.append(f)<br>merger.write(output_path)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <div class="ft-name">Tai-Ju Liu · 劉玳如</div>
+    <div class="ft-sub">馬偕紀念醫院 藥劑部 · UD 自動化系統</div>
+  </div>
+  <div class="ft-links">
+    <a href="https://github.com/Tai-Ju/autohotkey-scripts" class="ft-link" target="_blank">GitHub</a>
+    <a href="https://lulu.lufolio.dev" class="ft-link" target="_blank">Portfolio</a>
+  </div>
+</footer>
+
+<script>
+// Flow step interaction
+var steps = document.querySelectorAll('.flow-step');
+var screens = ['s0','s1','s2','s3','s4'];
+
+steps.forEach(function(step, i) {
+  step.addEventListener('click', function() {
+    steps.forEach(function(s){ s.classList.remove('active'); });
+    step.classList.add('active');
+    screens.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.style.display = 'none';
+    });
+    var target = step.getAttribute('data-screen');
+    var el = document.getElementById(target);
+    if(el) el.style.display = 'block';
+  });
+});
+
+// Auto cycle screens
+var current = 0;
+setInterval(function(){
+  current = (current + 1) % steps.length;
+  steps.forEach(function(s){ s.classList.remove('active'); });
+  steps[current].classList.add('active');
+  screens.forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.style.display = 'none';
+  });
+  var el = document.getElementById(screens[current]);
+  if(el) el.style.display = 'block';
+}, 3500);
+
+// Scroll reveal
+var obs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){ e.target.style.opacity='1'; e.target.style.transform='translateY(0)'; }
+  });
+},{threshold:0.08});
+document.querySelectorAll('.hotkey-card,.arch-card,.logic-item,.stat').forEach(function(el){
+  el.style.opacity='0'; el.style.transform='translateY(16px)';
+  el.style.transition='opacity .5s ease, transform .5s ease';
+  obs.observe(el);
+});
+</script>
+</body>
+</html>
