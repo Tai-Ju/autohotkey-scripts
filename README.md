@@ -1,4 +1,9 @@
 # 自動化腳本集合
+## 🌐 系統展示
+
+⚡ **Live Demo**：[tai-ju.github.io/autohotkey-scripts](https://tai-ju.github.io/autohotkey-scripts/)
+
+> UD 自動化系統展示頁，包含運作流程動畫、快捷鍵對照表、系統架構與智能合併判斷邏輯說明。
 
 各種自動化工具和腳本
 
